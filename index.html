@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>日常チェック</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      background-color: #f9f9f9;
+    }
+    h1 {
+      font-size: 20px;
+    }
+    .item {
+      margin: 10px 0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .time {
+      font-size: 12px;
+      color: #555;
+    }
+    button {
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>日常チェック</h1>
+
+  <div>
+    <input id="newItem" type="text" placeholder="新しい項目">
+    <button onclick="addItem()">追加</button>
+  </div>
+
+  <div id="list"></div>
+
+  <button onclick="resetChecks()">全てのチェックをオフ</button>
+
+  <script>
+    const STORAGE_KEY = 'dailyChecklist';
+
+    function loadItems() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (data) return JSON.parse(data);
+      return [
+        { id: Date.now(), text: '鍵の施錠', checked: false, time: null },
+        { id: Date.now() + 1, text: '窓の施錠', checked: false, time: null },
+        { id: Date.now() + 2, text: '部屋の消灯', checked: false, time: null }
+      ];
+    }
+
+    let items = loadItems();
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function formatTime(date) {
+      return date.toLocaleString();
+    }
+
+    function toggleItem(id) {
+      const item = items.find(i => i.id === id);
+      item.checked = !item.checked;
+      item.time = item.checked ? new Date().toISOString() : null;
+      saveItems();
+      render();
+    }
+
+    function deleteItem(id) {
+      items = items.filter(i => i.id !== id);
+      saveItems();
+      render();
+    }
+
+    function addItem() {
+      const input = document.getElementById('newItem');
+      if (!input.value) return;
+      items.push({
+        id: Date.now(),
+        text: input.value,
+        checked: false,
+        time: null
+      });
+      input.value = '';
+      saveItems();
+      render();
+    }
+
+    function resetChecks() {
+      items.forEach(i => {
+        i.checked = false;
+        i.time = null;
+      });
+      saveItems();
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = item.checked;
+        checkbox.onchange = () => toggleItem(item.id);
+
+        const label = document.createElement('span');
+        label.textContent = item.text;
+
+        const time = document.createElement('span');
+        time.className = 'time';
+        time.textContent = item.time ? formatTime(new Date(item.time)) : '';
+
+        const del = document.createElement('button');
+        del.textContent = '削除';
+        del.onclick = () => deleteItem(item.id);
+
+        div.appendChild(checkbox);
+        div.appendChild(label);
+        div.appendChild(time);
+        div.appendChild(del);
+
+        list.appendChild(div);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
+
